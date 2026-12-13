@@ -1,0 +1,373 @@
+diff --git a/src/Encoder/Base58.js b/src/Encoder/Base58.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..5640eb81271e0a54c008d873af1e3bb6499f2d36
+--- /dev/null
++++ b/src/Encoder/Base58.js
+@@ -0,0 +1,253 @@
++import ArrayUtil from '../ArrayUtil.js'
++import Chain from '../Chain.js'
++import Encoder from '../Encoder.js'
++import HashEncoder from './Hash.js'
++import InvalidInputError from '../Error/InvalidInput.js'
++
++const meta = {
++  name: 'base58',
++  title: 'Base58',
++  category: 'Encoding',
++  type: 'encoder'
++}
++
++/**
++ * Array of Base58 variant options.
++ * @type {object[]}
++ */
++const variants = [
++  {
++    name: 'bitcoin',
++    label: 'Bitcoin',
++    alphabet: '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
++  },
++  {
++    name: 'flickr',
++    label: 'Flickr',
++    alphabet: '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'
++  },
++  {
++    name: 'ripple',
++    label: 'Ripple',
++    alphabet: 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz'
++  },
++  {
++    name: 'custom',
++    label: 'Custom'
++  }
++]
++
++/**
++ * Number of checksum bytes appended by Base58Check.
++ * @type {number}
++ */
++const checksumLength = 4
++
++/**
++ * Encoder brick for Base58 and Base58Check encoding and decoding
++ */
++export default class Base58Encoder extends Encoder {
++  /**
++   * Returns brick meta.
++   * @return {object}
++   */
++  static getMeta () {
++    return meta
++  }
++
++  /**
++   * Constructor
++   */
++  constructor () {
++    super()
++    this.addSettings([
++      {
++        name: 'variant',
++        type: 'enum',
++        value: variants[0].name,
++        elements: variants.map(variant => variant.name),
++        labels: variants.map(variant => variant.label),
++        width: 6,
++        randomizable: false
++      },
++      {
++        name: 'checksum',
++        type: 'boolean',
++        value: false,
++        width: 6,
++        trueLabel: 'Base58Check',
++        falseLabel: 'None',
++        randomizable: false
++      },
++      {
++        name: 'alphabet',
++        type: 'text',
++        value: variants[0].alphabet,
++        uniqueChars: true,
++        minLength: 58,
++        maxLength: 58,
++        caseSensitivity: true,
++        visible: false
++      }
++    ])
++  }
++
++  /**
++   * Performs encode on given content.
++   * @protected
++   * @param {Chain} content
++   * @return {Promise} Encoded content
++   */
++  async performEncode (content) {
++    let bytes = content.getBytes()
++    if (this.getSettingValue('checksum')) {
++      // Append the first 4 bytes of the double SHA-256 digest
++      const checksum = await this.createChecksum(bytes)
++      const checked = new Uint8Array(bytes.length + checksumLength)
++      checked.set(bytes)
++      checked.set(checksum, bytes.length)
++      bytes = checked
++    }
++    return Base58Encoder.encodeBytes(bytes, this.getAlphabet().getCodePoints())
++  }
++
++  /**
++   * Performs decode on given content.
++   * @protected
++   * @param {Chain} content
++   * @return {Promise} Decoded content
++   */
++  async performDecode (content) {
++    const alphabet = this.getAlphabet()
++    const bytes = Base58Encoder.decodeCodePoints(
++      content.getCodePoints(), alphabet.getCodePoints())
++
++    if (!this.getSettingValue('checksum')) {
++      return bytes
++    }
++
++    // Verify and remove the Base58Check checksum
++    if (bytes.length < checksumLength) {
++      throw new InvalidInputError('Too short to contain a Base58Check checksum')
++    }
++    const payload = bytes.slice(0, bytes.length - checksumLength)
++    const checksum = bytes.slice(bytes.length - checksumLength)
++    const expected = await this.createChecksum(payload)
++    if (!ArrayUtil.isEqual(checksum, expected)) {
++      throw new InvalidInputError('Base58Check checksum does not match')
++    }
++    return payload
++  }
++
++  /**
++   * Encodes bytes to Base58 code points. Each leading zero byte becomes the
++   * first alphabet character, the rest is the big-endian number in base 58.
++   * @param {Uint8Array} bytes
++   * @param {number[]} alphabet Alphabet code points
++   * @return {number[]} Encoded code points
++   */
++  static encodeBytes (bytes, alphabet) {
++    let zeros = 0
++    while (zeros < bytes.length && bytes[zeros] === 0) {
++      zeros++
++    }
++
++    // Repeatedly divide the number by 58, digits in little-endian order
++    const digits = []
++    for (let i = zeros; i < bytes.length; i++) {
++      let carry = bytes[i]
++      for (let j = 0; j < digits.length; j++) {
++        carry += digits[j] << 8
++        digits[j] = carry % 58
++        carry = (carry / 58) | 0
++      }
++      while (carry > 0) {
++        digits.push(carry % 58)
++        carry = (carry / 58) | 0
++      }
++    }
++
++    const result = new Array(zeros).fill(alphabet[0])
++    for (let i = digits.length - 1; i >= 0; i--) {
++      result.push(alphabet[digits[i]])
++    }
++    return result
++  }
++
++  /**
++   * Decodes Base58 code points to bytes.
++   * @param {number[]} codePoints
++   * @param {number[]} alphabet Alphabet code points
++   * @throws {InvalidInputError} If a character is not part of the alphabet.
++   * @return {Uint8Array} Decoded bytes
++   */
++  static decodeCodePoints (codePoints, alphabet) {
++    let zeros = 0
++    while (zeros < codePoints.length && codePoints[zeros] === alphabet[0]) {
++      zeros++
++    }
++
++    // Multiply by 58 and add each digit, bytes in little-endian order
++    const bytes = []
++    for (let i = zeros; i < codePoints.length; i++) {
++      let carry = alphabet.indexOf(codePoints[i])
++      if (carry === -1) {
++        const char = String.fromCodePoint(codePoints[i])
++        throw new InvalidInputError(
++          `Forbidden character '${char}' at index ${i}`)
++      }
++      for (let j = 0; j < bytes.length; j++) {
++        carry += bytes[j] * 58
++        bytes[j] = carry & 0xff
++        carry >>= 8
++      }
++      while (carry > 0) {
++        bytes.push(carry & 0xff)
++        carry >>= 8
++      }
++    }
++
++    const result = new Uint8Array(zeros + bytes.length)
++    for (let i = 0; i < bytes.length; i++) {
++      result[zeros + i] = bytes[bytes.length - 1 - i]
++    }
++    return result
++  }
++
++  /**
++   * Returns the Base58Check checksum: the first 4 bytes of SHA-256(SHA-256).
++   * @param {Uint8Array} bytes
++   * @return {Promise} Resolves to the checksum bytes
++   */
++  async createChecksum (bytes) {
++    const hash = new HashEncoder()
++    const first = await hash.createDigest('sha256', bytes)
++    const second = await hash.createDigest('sha256', first)
++    return second.slice(0, checksumLength)
++  }
++
++  /**
++   * Returns the alphabet of the current variant.
++   * @return {Chain}
++   */
++  getAlphabet () {
++    const name = this.getSettingValue('variant')
++    if (name === 'custom') {
++      return this.getSettingValue('alphabet')
++    }
++    return Chain.wrap(variants.find(variant => variant.name === name).alphabet)
++  }
++
++  /**
++   * Triggered when a setting field has changed.
++   * @protected
++   * @param {Field} setting Sender setting field
++   * @param {mixed} value New field value
++   */
++  settingValueDidChange (setting, value) {
++    if (setting.getName() === 'variant') {
++      // Make the alphabet setting available with the custom variant
++      this.getSetting('alphabet').setVisible(value === 'custom')
++    }
++  }
++}
+diff --git a/src/Factory/Brick.js b/src/Factory/Brick.js
+index ffdae6a9ab46231683cb026345432460e13f4a37..9d97ad33da5391991590f2d918683fa38a12fe21 100644
+--- a/src/Factory/Brick.js
++++ b/src/Factory/Brick.js
+@@ -8,6 +8,7 @@ import AlphabeticalSubstitutionEncoder from '../Encoder/AlphabeticalSubstitution
+ import Ascii85Encoder from '../Encoder/Ascii85.js'
+ import BaconCipherEncoder from '../Encoder/BaconCipher.js'
+ import Base32Encoder from '../Encoder/Base32.js'
++import Base58Encoder from '../Encoder/Base58.js'
+ import Base64Encoder from '../Encoder/Base64.js'
+ import BaudotCodeEncoder from '../Encoder/BaudotCode.js'
+ import BifidCipherEncoder from '../Encoder/BifidCipher.js'
+@@ -92,6 +93,7 @@ export default class BrickFactory extends Factory {
+ 
+       // Encoding
+       Base32Encoder,
++      Base58Encoder,
+       Base64Encoder,
+       Ascii85Encoder,
+       BaudotCodeEncoder,
+diff --git a/test/Encoder/Base58.js b/test/Encoder/Base58.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ff2b4e44f89e5597837b840c873e448dbd7f9ad
+--- /dev/null
++++ b/test/Encoder/Base58.js
+@@ -0,0 +1,88 @@
++import assert from 'assert'
++import { describe, it } from 'mocha'
++
++import Base58Encoder from '../../src/Encoder/Base58'
++import ByteEncoder from '../../src/ByteEncoder'
++import Chain from '../../src/Chain'
++import EncoderTester from '../Helper/EncoderTester'
++
++const bytes = ByteEncoder.bytesFromHexString
++
++/** @test {Base58Encoder} */
++describe('Base58Encoder', () => {
++  EncoderTester.test(Base58Encoder, [
++    // Bitcoin Core test vectors (src/test/data/base58_encode_decode.json)
++    { content: bytes(''), expectedResult: '' },
++    { content: bytes('61'), expectedResult: '2g' },
++    { content: bytes('626262'), expectedResult: 'a3gV' },
++    { content: bytes('636363'), expectedResult: 'aPEr' },
++    {
++      content: bytes('73696d706c792061206c6f6e6720737472696e67'),
++      expectedResult: '2cFupjhnEsSn59qHXstmK2ffpLv2'
++    },
++    {
++      content: bytes('00eb15231dfceb60925886b67d065299925915aeb172c06647'),
++      expectedResult: '1NS17iag9jJgTHD1VXjvLCEnZuQ3rJDE9L'
++    },
++    { content: bytes('516b6fcd0f'), expectedResult: 'ABnLTmg' },
++    { content: bytes('bf4f89001e670274dd'), expectedResult: '3SEo3LWLoPntC' },
++    { content: bytes('572e4794'), expectedResult: '3EFU7m' },
++    { content: bytes('ecac89cad93923c02321'), expectedResult: 'EJDM8drfXA6uyA' },
++    { content: bytes('10c8511e'), expectedResult: 'Rt5zm' },
++    { content: bytes('00000000000000000000'), expectedResult: '1111111111' },
++    { content: bytes('271f359e'), expectedResult: 'zzzzy' },
++    { content: bytes('271f35a0'), expectedResult: '211111' },
++    {
++      content: 'Hello World',
++      expectedResult: 'JxF12TrwUP45BMd'
++    },
++    // Alphabets
++    {
++      settings: { variant: 'flickr' },
++      content: bytes('0000287fb4cd'),
++      expectedResult: '11233pc4'
++    },
++    {
++      settings: { variant: 'ripple' },
++      content: bytes('0000287fb4cd'),
++      expectedResult: 'rrpssQUh'
++    },
++    {
++      settings: {
++        variant: 'custom',
++        alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ123456789abcdefghijkmnopqrstuvwxyz'
++      },
++      content: bytes('0000287fb4cd'),
++      expectedResult: 'AABCCZMD'
++    },
++    // Base58Check
++    {
++      settings: { checksum: true },
++      content: bytes('0062e907b15cbf27d5425399ebf6f0fb50ebb88f18'),
++      expectedResult: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'
++    },
++    {
++      settings: { checksum: true },
++      content: bytes(''),
++      expectedResult: '3QJmnh'
++    },
++    {
++      settings: { variant: 'ripple', checksum: true },
++      content: bytes('00b5f762798a53d543a014caf8b297cff8f2f937e8'),
++      expectedResult: 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh'
++    }
++  ])
++
++  const rejects = (settings, content, message) =>
++    it(`should reject "${content}" (${message})`, () => {
++      const encoder = new Base58Encoder()
++      encoder.setSettingValues(settings)
++      return assert.rejects(encoder.decode(Chain.wrap(content)), { message })
++    })
++  rejects({}, 'bad0IOl', 'Forbidden character \'0\' at index 3')
++  rejects({ variant: 'ripple' }, 'r0', 'Forbidden character \'0\' at index 1')
++  rejects({ checksum: true }, '1NS17iag9jJgTHD1VXjvLCEnZuQ3rJDE9L',
++    'Base58Check checksum does not match')
++  rejects({ checksum: true }, '2g',
++    'Too short to contain a Base58Check checksum')
++})

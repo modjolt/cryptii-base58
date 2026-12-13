@@ -1,0 +1,60 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.3.0-rc.23",
+  "id": "base58",
+  "title": "Base58 and Base58Check encoding in cryptii (Bitcoin, Flickr and Ripple alphabets)",
+  "author": "ModJolt",
+  "app": "cryptii/cryptii",
+  "upstream": "https://github.com/cryptii/cryptii.git",
+  "base": {
+    "ref": "v4.0.11",
+    "sha": "c04a823b5f3f0c8dfc9d8a4bd10e35ef8177d642"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "base58-works",
+      "run": "node \"$MODJOLT_CHECKS/base58.mjs\" proof"
+    },
+    {
+      "name": "other-encodings-unchanged",
+      "run": "node \"$MODJOLT_CHECKS/base58.mjs\" guard"
+    }
+  ],
+  "files": [
+    "src/Encoder/Base58.js",
+    "src/Factory/Brick.js",
+    "test/Encoder/Base58.js"
+  ],
+  "guards": [
+    "other-encodings-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "base58-works"
+    ],
+    "guards": [
+      "other-encodings-unchanged"
+    ],
+    "on": {
+      "version": "v4.0.11",
+      "commit": "c04a823b5f3f0c8dfc9d8a4bd10e35ef8177d642",
+      "os": "darwin-arm64",
+      "node": "22.22.1",
+      "date": "2026-12-12"
+    }
+  },
+  "setup": {
+    "install": "npm ci",
+    "test": "node --import 'data:text/javascript,import{register}from\"node:module\";register(\"data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(\\\".\\\")%26%26!s.endsWith(\\\".js\\\"))return n(s%2B\\\".js\\\",c);throw e}}\")' node_modules/mocha/bin/mocha.js 'test/*.js' 'test/Encoder/*.js'; m=$?; node_modules/.bin/standard || exit 1; exit $m",
+    "hints": [
+      "package.json has a build script (vite build). If the app must be built before it runs: modjolt config build \"npm run build\"",
+      "the test script chains several suites with &&; a failure in the first hides the rest. Consider: modjolt config test \"<suite one>; <suite two>\""
+    ],
+    "build": "node_modules/.bin/vite build --outDir \"$MODJOLT_BUILD/app\" --emptyOutDir",
+    "run": "node_modules/.bin/vite --host 127.0.0.1 --port 47358 --strictPort"
+  },
+  "hash": "0d842fb1fc3beb1aa41e46982e9be88536ec1ac5b634aa62d7c7cee325879235"
+}
