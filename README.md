@@ -36,7 +36,7 @@ This link is pinned to one exact version (commit `4b254a8b25700e4eaf4942e7f4d8d8
 
 **[What it changes, its checks and evidence →](base58/README.md)** · **Did it work for you? [Tell us](https://github.com/modjolt/modjolt/issues/new?template=it-worked.yml&title=Worked%3A%20modjolt/cryptii-base58%20on%20%3Csystem%3E)** (two minutes, optional) · Problems with this mod: open an issue here (no tokens, private URLs or credentials). ModJolt itself: [its repository](https://github.com/modjolt/modjolt).
 
-Made with [ModJolt](https://github.com/modjolt/modjolt): *Don't rebuild it. Make it yours.* Independent mod, not endorsed by the cryptii project; the code change follows cryptii's MIT licence ([UPSTREAM-LICENSE](base58/UPSTREAM-LICENSE)); this repository's own files (checks, docs) are MIT ([LICENSE](LICENSE)).
+Made with [ModJolt](https://github.com/modjolt/modjolt), vibe modding: *Make the feature. Keep the change. Share the feature, not the fork.* Independent mod, not endorsed by the cryptii project; the code change follows cryptii's MIT licence ([UPSTREAM-LICENSE](base58/UPSTREAM-LICENSE)); this repository's own files (checks, docs) are MIT ([LICENSE](LICENSE)).
 
 ---
 
