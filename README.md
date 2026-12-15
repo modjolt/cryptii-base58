@@ -5,7 +5,7 @@
 
 **Official ModJolt mod.** Not endorsed by the cryptii project.
 
-**On a Mac this is not a native app.** The app runs inside ModJolt's Linux VM. It also runs on Linux. The checks ran in a Debian virtual machine, not on hardware.
+**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. It also runs on Linux. The checks ran in a Debian virtual machine, not on hardware.
 
 ![cryptii pipeline: bytes 00 62 e9 07 … encoded by the Base58 brick (Bitcoin alphabet, Base58Check) to the address 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa](images/base58check-address.png)
 
@@ -39,8 +39,8 @@ A Base58 brick under Encoding, between Base32 and Base64, encodes and decodes wi
 
 | | Application runtime | Check record |
 |---|---|---|
-| macOS | Not a native Mac app. On a Mac the app runs inside ModJolt's Linux VM. | 2026-12-13, in that VM, with ModJolt 0.4.0-rc.3. Code: cryptii v4.0.11, mod tree `4b254a8b25700e4eaf4942e7f4d8d8ecba61345a`. Evidence: `base58/images/base58check-address.png` in that tree. Checks: `base58-works` and `other-encodings-unchanged`. |
-| Linux | The app runs on Linux. | Debian 13 virtual machine, not hardware. Date not recorded. Code: cryptii v4.0.11, mod tree `4b254a8b25700e4eaf4942e7f4d8d8ecba61345a`. |
+| macOS | Native. Installed, built and the feature tried on a Mac, 2026-12-15, with ModJolt 0.4.0-rc.6. | Its checks need a browser and do not run on a Mac when you add the mod. See Linux. |
+| Linux | The app runs on Linux. | Debian 13 virtual machine, not hardware. Date not recorded. Code: cryptii v4.0.11, mod tree `4b254a8b25700e4eaf4942e7f4d8d8ecba61345a`. Evidence: `base58/images/base58check-address.png` in that tree. Checks: `base58-works` and `other-encodings-unchanged`. |
 
 Checked with Node.js 22. Builds the app before its checks.
 
