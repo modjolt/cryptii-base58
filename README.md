@@ -11,6 +11,8 @@
 
 In [cryptii](https://github.com/cryptii/cryptii) **v4.0.11**, a Base58 encoder brick with Bitcoin, Flickr, Ripple or custom alphabets and optional Base58Check.
 
+**Asked for in** [cryptii #96](https://github.com/cryptii/cryptii/issues/96) ([our answer](https://github.com/cryptii/cryptii/issues/96#issuecomment-7667970796)).
+
 ## Install
 
 **1.** Once, in Claude Code:
