@@ -9,6 +9,8 @@
 
 ![cryptii pipeline: bytes 00 62 e9 07 … encoded by the Base58 brick (Bitcoin alphabet, Base58Check) to the address 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa](images/base58check-address.png)
 
+**[Open it in your browser](https://github.com/modjolt/cryptii-base58/releases/latest/download/cryptii-base58.html)**: one HTML file (0.3 MB). Save it, open it, and it works offline.
+
 In [cryptii](https://github.com/cryptii/cryptii) **v4.0.11**, a Base58 encoder brick with Bitcoin, Flickr, Ripple or custom alphabets and optional Base58Check.
 
 **Asked for in** [cryptii #96](https://github.com/cryptii/cryptii/issues/96) ([our answer](https://github.com/cryptii/cryptii/issues/96#issuecomment-7667970796)).
