@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by the cryptii project.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by the cryptii project.
 
 ![cryptii pipeline: bytes 00 62 e9 07 … encoded by the Base58 brick (Bitcoin alphabet, Base58Check) to the address 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa](images/base58check-address.png)
 
